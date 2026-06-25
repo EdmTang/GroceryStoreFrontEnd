@@ -1,0 +1,126 @@
+.mainContent{
+  display: flex;
+  align-self: flex-start;
+  gap: 20px;
+}
+.titleContainer {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #009921;
+  gap: 16px;
+  width: 100%;
+  height: min-content;
+}
+.title{
+  margin-left: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #009921;
+}
+.loginRegister{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  background-color: #009921;
+  gap: 10px;
+}
+.authWrap{
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+}
+.popup{
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+  z-index: 40;
+  width: clamp(180px, 90vw, 300px);
+  max-width: calc(100vw - 24px);
+}
+.authWrap:first-child .popup,
+.authWrap:last-child .popup {
+  right: 0;
+  left: auto;
+}
+@media (max-width: 500px) {
+  .popup {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+  }
+}
+.popup input{
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+.popup button{
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: none;
+  background: #009921;
+  color: white;
+  cursor: pointer;
+}
+.popup button[type="button"]{
+  background: #777;
+}
+.Auth{
+  background-color: #009921;
+  border: none;
+  display: flex;
+  gap: 10px;
+}
+.Auth:hover{
+  background-color: #007f1a;
+  cursor: pointer;
+}
+.mainContent{
+  display: flex;
+  align-self: flex-start;
+  justify-content: space-between;
+
+}
+.catalog{
+  display: flex;
+  flex-wrap: wrap;
+}
+.sidebar {
+  position: sticky;
+  top: 20px;
+  width: 260px;
+  align-self: flex-start;
+  background-color: white;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  height: fit-content;
+}
+.sidebarButton {
+  width: 100%;
+  padding: 12px;
+  margin-top: 16px;
+  border: none;
+  background-color: #009921;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cartItem {
+  display: flex-column;
+  justify-content: column;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 2px solid #000000;
+}
