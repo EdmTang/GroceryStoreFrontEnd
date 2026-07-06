@@ -13,23 +13,14 @@ export default function App() {
   const REGISTER_API = 'http://localhost:9950/register';
   const LOGIN_API = 'http://localhost:9950/auth';
   const LOGOUT_API = 'http://localhost:9950/logout';
+  const ORDER_API = 'http://localhost:9950/order';
   const [count, setCount] = useState(0);
   const [cart, setCart] = useState({});
   const [fetchError, setFetchError] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [userName, setUserName] = useState();
-  const [items, setItems] = useState([
-  { price: 1, name: 'Apple' },
-  { price: 2, name: 'Banana' },
-  { price: 3, name: 'Orange' },
-  { price: 4, name: 'Grapes' },
-  { price: 5, name: 'Watermelon' },
-  { price: 6, name: 'Pineapple' },
-  { price: 7, name: 'Strawberry' },
-  { price: 8, name: 'Blueberry' },
-  { price: 9, name: 'Mango' },
-  { price: 10, name: 'Peach' }
-  ])
+  const [accessToken, setAccessToken] = useState(null);
+  const [items, setItems] = useState([]);
 
   useEffect(() => {
 
@@ -58,12 +49,37 @@ export default function App() {
     return(
           <div key={name} className="cartItem">
             <h3>{name}</h3>
-            <p>
-              Quantity: {item.quantity}
-            </p>
+            <div style={{display: 'flex'}}>
+              <p>
+              Quantity:
+              </p>
+              <input
+                type='number'
+                min={1}
+                value={item.quantity}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  const newQty = val >= 1 ? val : 1;
+                  setCart(prev => ({
+                    ...prev,
+                    [name]: {
+                      ...prev[name],
+                      quantity: newQty
+                    }
+                  }));
+                }}
+                onFocus={(e) => e.target.select()}
+              />
+            </div>
+            
             <p>
             ${(item.price * item.quantity).toFixed(2)}
             </p>
+            <button onClick={() => setCart(prev => {
+              const copy = { ...prev };
+              delete copy[name];
+              return copy;
+            })}>Discard</button>
           </div>
     );
   }
@@ -76,15 +92,19 @@ export default function App() {
         'Content-Type': 'application/json'
       },
       method: 'POST',
-      body: JSON.stringify({'user': user, 'pwd': pwd})
+      body: JSON.stringify({'user': user, 'pwd': pwd}),
+      credentials: 'include'
     }
     const result = await apiRequest(LOGIN_API, postOptions);
-    if(result) {
+    if(typeof result === 'string') {
       setFetchError(result);
     }
     else{
+      setAccessToken(result.accessToken);
       setUserName(user);
       setLoggedIn(true);
+      setFetchError(null);
+      console.log(result.accessToken);
     }
   }
   
@@ -96,27 +116,42 @@ export default function App() {
         'Content-Type': 'application/json'
       },
       method: 'POST',
-      body: JSON.stringify({'user': user, 'pwd': pwd})
+      body: JSON.stringify({'user': user, 'pwd': pwd}),
+      credentials: 'include'
     }
     const result = await apiRequest(REGISTER_API, postOptions);
-    if(result) {
+    if(!result.ok) {
       setFetchError(result);
-    }
-    else{
-      setUserName(user);
-      setLoggedIn(true);
     }
   }
 
   function handleLogout() {
     const postOptions = {
-      method: 'GET'
+      method: 'GET',
+      credentials: 'include'
     }
-    const result = apiRequest(LOGOUT_API, postOptions);
+    apiRequest(LOGOUT_API, postOptions);
     setLoggedIn(false);
+    setAccessToken(null);
   }
   
-  function handleCheckout() {
+  async function handleCheckout() {
+    const postOptions = {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${accessToken}`
+
+      },
+      method: 'POST',
+      body: JSON.stringify(cart),
+      credentials: 'include'
+    }
+    const response = await apiRequest(ORDER_API, postOptions);
+    if(!response.ok) {
+      setFetchError(response);
+      alert(`Error: ${response}`);
+      return
+    }
     alert(`Thank you for your purchase of $${Object.values(cart).reduce((total, item) => total + item.price * item.quantity, 0).toFixed(2)}!`);
     setCart({});
   }
@@ -126,6 +161,7 @@ export default function App() {
       <div className="titleContainer">
         <h1 className="title"> Super Golden Supermarket</h1>
         <div className="loginRegister"> 
+          <button onClick={async () => {fetch('http://localhost:9950/refresh', {method: 'GET', credentials: 'include'})}}>Refresh</button>
           <div className="authWrap">
             {loggedIn && (<h2>Hi, {userName}</h2>)}
             {loggedIn && (<button className='Auth' onClick={handleLogout}>Logout</button>)}
@@ -170,7 +206,7 @@ export default function App() {
         <div className="mainContent">
           <div className="catalog">
           <cartContext.Provider value={{setCart, cart}}>
-            {items.map(itemsToDisplay)}
+            {items.length > 0? items.map(itemsToDisplay): <p>Loading items...</p>}
           </cartContext.Provider>
         </div>
         
@@ -180,7 +216,7 @@ export default function App() {
           {Object.entries(cart).map(cartToDisplay)}
           <hr></hr>
           total: ${Object.values(cart).reduce((total, item) => total + item.price * item.quantity, 0).toFixed(2)}
-          <button className="sidebarButton" onClick={handleCheckout}>Checkout</button>
+          <button className="sidebarButton" disabled={Object.keys(cart).length === 0} onClick={handleCheckout}>Checkout</button>
         </aside>
       </div>
       

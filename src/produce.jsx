@@ -2,7 +2,6 @@ import { useContext, useState } from 'react';
 import './index.css';
 import './produce.css';
 import { cartContext } from './App.jsx';
-
 export default function Produce(props) {
     const { setCart, cart } = useContext(cartContext);
     const [quantity, setQuantity] = useState(1);
@@ -19,7 +18,7 @@ export default function Produce(props) {
                 onChange={(e) => {e.target.value >= 1? setQuantity(Number(e.target.value)): setQuantity(Number(1))}}
                 onFocus={(e) => e.target.select()}
             />
-            <button onClick={() => {
+            <button onClick={async () => {
                 const itemName = props.item.name.toUpperCase();
                 setCart(c => {
                     const existing = c[itemName];
@@ -42,7 +41,9 @@ export default function Produce(props) {
                             quantity: quantity
                         }
                     };
+                    
                 });
+                console.log(cart)
             }}>
                 Add to cart
             </button>
