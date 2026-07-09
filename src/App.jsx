@@ -1,7 +1,9 @@
 import { useState, createContext, useEffect } from 'react';
 import './App.css';
+import './produce.css';
 import Produce from './produce.jsx';
 import apiRequest from './apiRequest.jsx';
+import { jwtDecode } from 'jwt-decode';
 
 export const cartContext = createContext()
 
@@ -9,7 +11,8 @@ export const cartContext = createContext()
 export default function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
-  const STOCK_API = 'http://localhost:9950/inventory';
+  const INVENTORY_API = 'http://localhost:9950/inventory';
+  const STOCK_API = 'http://localhost:9950/stock';
   const REGISTER_API = 'http://localhost:9950/register';
   const LOGIN_API = 'http://localhost:9950/auth';
   const LOGOUT_API = 'http://localhost:9950/logout';
@@ -20,23 +23,23 @@ export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [userName, setUserName] = useState();
   const [accessToken, setAccessToken] = useState(null);
+  const [roles, setRoles] = useState([]);
   const [items, setItems] = useState([]);
 
+  const fetchItems = async () => {
+    try {
+      const response = await fetch(INVENTORY_API);
+      if(!response.ok) throw Error('Did not receive expected data');
+      const listItems = await response.json();
+      console.log(listItems);
+      setItems(listItems);
+      setFetchError(null);
+    } catch (err) {
+      setFetchError(err.message);
+    }
+  };
+
   useEffect(() => {
-
-    const fetchItems = async () => {
-      try {
-        const response = await fetch(STOCK_API);
-        if(!response.ok) throw Error('Did not receive expected data');
-        const listItems = await response.json();
-        console.log(listItems);
-        setItems(listItems);
-        setFetchError(null);
-      } catch (err) {
-        setFetchError(err.message);
-      }
-    };
-
     fetchItems();
   }, [])
 
@@ -96,15 +99,21 @@ export default function App() {
       credentials: 'include'
     }
     const result = await apiRequest(LOGIN_API, postOptions);
-    if(typeof result === 'string') {
-      setFetchError(result);
+    if(!result.ok) {
+      setFetchError(result.message || 'Login failed');
     }
     else{
-      setAccessToken(result.accessToken);
+      const token = result.data.accessToken;
+      const decoded = jwtDecode(token);
+      const userRoles = decoded.UserInfo.roles || [];
+
+      setAccessToken(result.data.accessToken);
+      setRoles(userRoles);
       setUserName(user);
       setLoggedIn(true);
       setFetchError(null);
-      console.log(result.accessToken);
+      console.log(result.data.accessToken);
+      console.log(userRoles);
     }
   }
   
@@ -121,7 +130,7 @@ export default function App() {
     }
     const result = await apiRequest(REGISTER_API, postOptions);
     if(!result.ok) {
-      setFetchError(result);
+      setFetchError(result.message || 'Registration failed');
     }
   }
 
@@ -133,6 +142,34 @@ export default function App() {
     apiRequest(LOGOUT_API, postOptions);
     setLoggedIn(false);
     setAccessToken(null);
+    setRoles([]);
+  }
+
+  async function createProduce(){
+    const itemName = document.getElementById('newName').value;
+    const price = document.getElementById('newPrice').value;
+    const stock = document.getElementById('newStock').value;
+    const newProduce = {
+      name: itemName,
+      price: price,
+      stock: stock
+    }
+    const postOptions = {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${accessToken}`
+      },
+      method: 'POST',
+      body: JSON.stringify(newProduce),
+      credentials: 'include'
+    }
+
+    const response = await apiRequest(STOCK_API, postOptions);
+    
+    if(!response.ok) {
+      setFetchError(response.message || 'Failed to add produce');
+      alert(`Error: ${response.message || 'Failed to add produce'}`);
+    }
   }
   
   async function handleCheckout() {
@@ -148,8 +185,8 @@ export default function App() {
     }
     const response = await apiRequest(ORDER_API, postOptions);
     if(!response.ok) {
-      setFetchError(response);
-      alert(`Error: ${response}`);
+      setFetchError(response.message || 'Checkout failed');
+      alert(`Error: ${response.message || 'Checkout failed'}`);
       return
     }
     alert(`Thank you for your purchase of $${Object.values(cart).reduce((total, item) => total + item.price * item.quantity, 0).toFixed(2)}!`);
@@ -205,8 +242,19 @@ export default function App() {
       </div>
         <div className="mainContent">
           <div className="catalog">
-          <cartContext.Provider value={{setCart, cart}}>
+          <cartContext.Provider value={{setCart, cart, roles, accessToken, fetchItems}}>
             {items.length > 0? items.map(itemsToDisplay): <p>Loading items...</p>}
+
+            {(roles.includes(1984) || roles.includes(5150)) &&
+            <div className='produce'>
+              <h2>Add Produce</h2>
+              <p>Item Name: </p><input type='text' id='newName'/>
+              <p>Price: </p><input type='number' min='0' id='newPrice'/>
+              <p>Stock: </p><input type='number' min='0' id='newStock'/>
+              <button onClick={createProduce}>Add</button>
+            </div>
+            }
+
           </cartContext.Provider>
         </div>
         

@@ -1,24 +1,35 @@
 export default async function apiRequest(url = '', optionsObj = null) {
-    
-
     try {
         const response = await fetch(url, optionsObj);
-        if (!response.ok) {
-            console.log(response);
-            throw new Error('Please reload the app');
-        }
+        const contentType = response.headers.get('content-type') || '';
+        const isJson = contentType.includes('application/json');
 
         if (response.status === 204) {
-            return null;
+            return { ok: response.ok, status: response.status, data: null };
         }
 
-        const contentType = response.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-            return await response.json();
+        const payload = isJson ? await response.json() : await response.text();
+
+        if (!response.ok) {
+            return {
+                ok: false,
+                status: response.status,
+                data: payload,
+                message: payload?.message || payload || 'Please reload the app'
+            };
         }
 
-        return response;
+        return {
+            ok: true,
+            status: response.status,
+            data: payload
+        };
     } catch (err) {
-        return err?.message || String(err);
+        return {
+            ok: false,
+            status: 0,
+            data: null,
+            message: err?.message || String(err)
+        };
     }
 }

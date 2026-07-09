@@ -8,3 +8,12 @@
     padding: 10px;
     width: max-content;
 }
+.deleteProduce{
+    background-color: red;
+    border: none;
+    padding: 10px;
+}
+.deleteProduce:hover{
+    background-color: darkred;
+    cursor: pointer;
+}
