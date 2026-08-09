@@ -1,11 +1,25 @@
 html {
   box-sizing: border-box;
+  font-family: Inter, "Segoe UI", Roboto, sans-serif;
 }
+
 *, *::before, *::after {
   box-sizing: inherit;
 }
+
 body {
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  background: linear-gradient(135deg, #f5fff8 0%, #eef8f0 100%);
+  color: #163120;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
 }
